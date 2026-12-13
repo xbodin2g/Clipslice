@@ -23,8 +23,14 @@ export async function loadFFmpeg(onStatus?: (msg: string) => void): Promise<FFmp
   ffmpegLoadingPromise = (async () => {
     onStatus?.('Chargement du moteur vidéo...');
     const ff = new FFmpeg();
-    const coreURL = await toBlobURL('/ffmpeg/ffmpeg-core.js', 'text/javascript');
-    const wasmURL = await toBlobURL('/ffmpeg/ffmpeg-core.wasm', 'application/wasm');
+    const coreURL = await toBlobURL(
+      new URL('ffmpeg/ffmpeg-core.js', document.baseURI).href,
+      'text/javascript'
+    );
+    const wasmURL = await toBlobURL(
+      new URL('ffmpeg/ffmpeg-core.wasm', document.baseURI).href,
+      'application/wasm'
+    );
     await ff.load({ coreURL, wasmURL });
     ffmpegInstance = ff;
     return ff;

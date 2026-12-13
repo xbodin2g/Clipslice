@@ -66,8 +66,12 @@ export const PublishConfirmModal: React.FC<PublishConfirmModalProps> = ({
         <div className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50 text-sm">
           <div className="flex items-center justify-between px-3.5 py-2.5">
             <span className="text-slate-500">Playlist</span>
-            <span className="font-semibold text-slate-900 truncate max-w-[60%]">
-              {preset.playlistId ? preset.playlistTitle || 'Sélectionnée' : 'Aucune'}
+            <span className="font-semibold text-slate-900 truncate max-w-[65%] text-right">
+              {preset.playlistTitle.trim()
+                ? `${preset.playlistTitle.trim()}${
+                    preset.playlistId ? '' : ' (créée si absente)'
+                  }`
+                : 'Aucune'}
             </span>
           </div>
           <div className="flex items-center justify-between px-3.5 py-2.5">

@@ -160,6 +160,18 @@ export default function App() {
       setChannel(ch);
       setPlaylists(pls);
       setIsConnected(true);
+      setPreset((prev) => {
+        const desired = prev.playlistTitle.trim().toLowerCase();
+        if (!desired) return prev;
+        const matched = pls.find((p) => p.title.trim().toLowerCase() === desired);
+        if (matched && matched.id !== prev.playlistId) {
+          return { ...prev, playlistId: matched.id, playlistTitle: matched.title };
+        }
+        if (!matched && prev.playlistId) {
+          return { ...prev, playlistId: '' };
+        }
+        return prev;
+      });
     } catch (err: any) {
       if (err instanceof YouTubeAuthExpiredError) {
         setIsConnected(false);
@@ -437,7 +449,11 @@ export default function App() {
     [clips]
   );
 
-  const uploadSingleClip = async (clip: SlicedClip, token: string) => {
+  const uploadSingleClip = async (
+    clip: SlicedClip,
+    token: string,
+    effectivePreset: YouTubePreset
+  ) => {
     setClips((prev) =>
       prev.map((c) =>
         c.id === clip.id
@@ -450,7 +466,7 @@ export default function App() {
       const res = await uploadClipAndAddToPlaylist(
         token,
         clip,
-        preset,
+        effectivePreset,
         clip.customTitle || `Extrait ${clip.index}/${clip.total}`,
         (stage, progress) => {
           setClips((prev) =>
@@ -498,6 +514,46 @@ export default function App() {
     }
   };
 
+  const resolvePlaylistBeforeUpload = async (
+    token: string
+  ): Promise<YouTubePreset> => {
+    const desiredTitle = preset.playlistTitle.trim();
+    if (!desiredTitle) {
+      return { ...preset, playlistId: '' };
+    }
+
+    const existing = playlists.find(
+      (p) =>
+        (preset.playlistId && p.id === preset.playlistId) ||
+        p.title.trim().toLowerCase() === desiredTitle.toLowerCase()
+    );
+
+    if (existing) {
+      const synced = {
+        ...preset,
+        playlistId: existing.id,
+        playlistTitle: existing.title,
+      };
+      setPreset(synced);
+      return synced;
+    }
+
+    const created = await createYouTubePlaylist(
+      token,
+      desiredTitle,
+      '',
+      preset.privacyStatus
+    );
+    setPlaylists((prev) => [created, ...prev]);
+    const updated = {
+      ...preset,
+      playlistId: created.id,
+      playlistTitle: created.title,
+    };
+    setPreset(updated);
+    return updated;
+  };
+
   const handleConfirmBatchUpload = async () => {
     setShowConfirmModal(false);
     const token = getAccessToken();
@@ -511,10 +567,15 @@ export default function App() {
     setIsUploadingBatch(true);
 
     try {
+      const effectivePreset = await resolvePlaylistBeforeUpload(token);
       for (const clip of pendingClips) {
-        await uploadSingleClip(clip, token);
+        await uploadSingleClip(clip, token, effectivePreset);
       }
     } catch (err: any) {
+      if (err instanceof YouTubeAuthExpiredError) {
+        setIsConnected(false);
+        setAuthError(err.message);
+      }
       setBatchError(
         err?.message || 'La publication en lot a été interrompue.'
       );
@@ -534,7 +595,8 @@ export default function App() {
     if (!target) return;
     setIsUploadingBatch(true);
     try {
-      await uploadSingleClip(target, token);
+      const effectivePreset = await resolvePlaylistBeforeUpload(token);
+      await uploadSingleClip(target, token, effectivePreset);
     } catch {
       // handled per-clip
     } finally {
@@ -606,7 +668,11 @@ export default function App() {
             <div className="flex items-center justify-between gap-2">
               <span className="text-slate-500">Playlist</span>
               <span className="font-semibold text-slate-900 truncate">
-                {preset.playlistId ? preset.playlistTitle || 'Sélectionnée' : 'Aucune'}
+                {preset.playlistTitle.trim()
+                  ? `${preset.playlistTitle.trim()}${
+                      preset.playlistId ? '' : ' (sera créée)'
+                    }`
+                  : 'Aucune'}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">

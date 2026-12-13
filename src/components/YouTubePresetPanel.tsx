@@ -259,7 +259,11 @@ export const YouTubePresetPanel: React.FC<YouTubePresetPanelProps> = ({
                 }}
                 className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-slate-500 focus:outline-none"
               >
-                <option value="">Aucune playlist (publier uniquement)</option>
+                <option value="">
+                  {preset.playlistTitle.trim()
+                    ? `Créer / utiliser « ${preset.playlistTitle.trim()} »`
+                    : 'Aucune playlist (publier uniquement)'}
+                </option>
                 {playlists.map((pl) => (
                   <option key={pl.id} value={pl.id}>
                     {pl.title} ({pl.itemCount} vidéos ·{' '}
@@ -327,6 +331,73 @@ export const YouTubePresetPanel: React.FC<YouTubePresetPanelProps> = ({
           <p className="mt-1 text-xs text-slate-500">
             Ces paramètres sont mémorisés sur votre appareil et appliqués automatiquement à chaque extrait.
           </p>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="preset-playlist-name"
+              className="block text-sm font-semibold text-slate-800"
+            >
+              Nom de la playlist YouTube
+            </label>
+            {preset.playlistTitle && (
+              <button
+                type="button"
+                onClick={() =>
+                  onChangePreset({ ...preset, playlistId: '', playlistTitle: '' })
+                }
+                className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                Effacer
+              </button>
+            )}
+          </div>
+          <input
+            id="preset-playlist-name"
+            type="text"
+            value={preset.playlistTitle}
+            onChange={(e) => {
+              const title = e.target.value;
+              const match = playlists.find(
+                (p) => p.title.trim().toLowerCase() === title.trim().toLowerCase()
+              );
+              onChangePreset({
+                ...preset,
+                playlistTitle: title,
+                playlistId: match ? match.id : '',
+              });
+            }}
+            placeholder="Ex : Mes extraits 10s (créée si inexistante)"
+            className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-slate-500 focus:outline-none"
+          />
+          {(() => {
+            const trimmed = preset.playlistTitle.trim();
+            if (!trimmed) {
+              return (
+                <p className="text-[11px] text-slate-500">
+                  Laissez vide pour publier sans ajouter les vidéos à une playlist.
+                </p>
+              );
+            }
+            const match = playlists.find(
+              (p) => p.title.trim().toLowerCase() === trimmed.toLowerCase()
+            );
+            if (match) {
+              return (
+                <p className="text-[11px] font-medium text-emerald-700">
+                  Playlist existante trouvée (« {match.title} » · {match.itemCount} vidéos).
+                </p>
+              );
+            }
+            return (
+              <p className="text-[11px] text-slate-600">
+                {isConnected
+                  ? `« ${trimmed} » n'existe pas encore sur votre chaîne : elle sera créée automatiquement à la publication.`
+                  : `« ${trimmed} » sera sélectionnée si elle existe sur votre chaîne, ou créée automatiquement à la publication.`}
+              </p>
+            );
+          })()}
         </div>
 
         <div className="space-y-2">
