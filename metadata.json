@@ -1,0 +1,6 @@
+{
+  "name": "ClipSlice",
+  "description": "Découpez rapidement vos vidéos par intervalles réguliers et publiez-les en lot dans une playlist YouTube depuis votre téléphone.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
