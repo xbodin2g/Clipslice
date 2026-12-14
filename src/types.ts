@@ -42,6 +42,7 @@ export interface SlicedClip {
   thumbnailBlob?: Blob;
   fileName: string;
   selected: boolean;
+  muted: boolean;
   customTitle: string;
   uploadStatus: ClipUploadStatus;
   uploadProgress: number; // 0..100

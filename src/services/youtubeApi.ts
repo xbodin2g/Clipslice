@@ -5,7 +5,7 @@ import {
   YouTubePreset,
   YouTubePrivacy,
 } from '../types';
-import { captureFrameFromBlob } from './videoSlicer';
+import { captureFrameFromBlob, stripAudioFromBlob } from './videoSlicer';
 
 const YT_API_BASE = 'https://www.googleapis.com/youtube/v3';
 const YT_UPLOAD_BASE = 'https://www.googleapis.com/upload/youtube/v3';
@@ -255,6 +255,10 @@ export async function uploadClipAndAddToPlaylist(
 
   onStageChange('uploading', 0);
 
+  const uploadBlob = clip.muted
+    ? await stripAudioFromBlob(clip.blob, clip.fileName)
+    : clip.blob;
+
   const initRes = await fetch(
     `${YT_UPLOAD_BASE}/videos?uploadType=resumable&part=snippet,status`,
     {
@@ -262,8 +266,8 @@ export async function uploadClipAndAddToPlaylist(
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json; charset=UTF-8',
-        'X-Upload-Content-Length': String(clip.blob.size),
-        'X-Upload-Content-Type': clip.blob.type || 'video/mp4',
+        'X-Upload-Content-Length': String(uploadBlob.size),
+        'X-Upload-Content-Type': uploadBlob.type || 'video/mp4',
       },
       body: JSON.stringify(metadata),
     }
@@ -281,7 +285,7 @@ export async function uploadClipAndAddToPlaylist(
     throw new Error("URL d'envoi YouTube manquante dans la réponse.");
   }
 
-  const { id: videoId } = await uploadBlobWithProgress(uploadUrl, clip.blob, (pct) => {
+  const { id: videoId } = await uploadBlobWithProgress(uploadUrl, uploadBlob, (pct) => {
     onStageChange('uploading', pct);
   });
 

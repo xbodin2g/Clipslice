@@ -95,13 +95,19 @@ export const PublishConfirmModal: React.FC<PublishConfirmModalProps> = ({
             </span>
           </div>
           <div className="px-3.5 py-2.5">
-            <span className="block text-xs text-slate-500">
-              Titres publiés ({clipsToPublish.length})
-            </span>
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+              <span>Titres publiés ({clipsToPublish.length})</span>
+              {clipsToPublish.some((c) => c.muted) && (
+                <span className="font-semibold text-amber-700">
+                  {clipsToPublish.filter((c) => c.muted).length} sans son
+                </span>
+              )}
+            </div>
             <ul className="mt-1.5 max-h-28 space-y-1 overflow-y-auto text-xs font-medium text-slate-800">
               {clipsToPublish.map((clip) => (
                 <li key={clip.id} className="truncate font-mono text-[11px] tabular-nums">
                   {String(clip.index).padStart(2, '0')}. {clip.customTitle}
+                  {clip.muted ? ' (sans son)' : ''}
                 </li>
               ))}
             </ul>

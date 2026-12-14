@@ -9,9 +9,11 @@ import {
   RotateCw,
   Scissors,
   Square,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { SlicedClip } from '../types';
-import { formatBytes, formatTime } from '../services/videoSlicer';
+import { formatBytes, formatTime, stripAudioFromBlob } from '../services/videoSlicer';
 
 interface ClipPreviewListProps {
   clips: SlicedClip[];
@@ -19,6 +21,8 @@ interface ClipPreviewListProps {
   isUploadingBatch: boolean;
   onToggleClip: (id: string) => void;
   onSelectAll: (selected: boolean) => void;
+  onToggleMute: (id: string) => void;
+  onToggleMuteAll: (muted: boolean) => void;
   onChangeTitle: (id: string, title: string) => void;
   onResetClipTitle?: (id: string) => void;
   onRetrySingleUpload?: (id: string) => void;
@@ -31,6 +35,8 @@ export const ClipPreviewList: React.FC<ClipPreviewListProps> = ({
   isUploadingBatch,
   onToggleClip,
   onSelectAll,
+  onToggleMute,
+  onToggleMuteAll,
   onChangeTitle,
   onResetClipTitle,
   onRetrySingleUpload,
@@ -38,17 +44,38 @@ export const ClipPreviewList: React.FC<ClipPreviewListProps> = ({
 }) => {
   const [activeClipId, setActiveClipId] = useState<string | null>(null);
   const [videoErrorIds, setVideoErrorIds] = useState<Record<string, boolean>>({});
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const selectedCount = clips.filter((c) => c.selected).length;
   const allSelected = clips.length > 0 && selectedCount === clips.length;
+  const mutedCount = clips.filter((c) => c.muted).length;
+  const allMuted = clips.length > 0 && mutedCount === clips.length;
 
-  const handleDownloadClip = (clip: SlicedClip) => {
-    const a = document.createElement('a');
-    a.href = clip.url;
-    a.download = clip.fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+  const handleDownloadClip = async (clip: SlicedClip) => {
+    if (!clip.muted) {
+      const a = document.createElement('a');
+      a.href = clip.url;
+      a.download = clip.fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      return;
+    }
+
+    setDownloadingId(clip.id);
+    try {
+      const silentBlob = await stripAudioFromBlob(clip.blob, clip.fileName);
+      const silentUrl = URL.createObjectURL(silentBlob);
+      const a = document.createElement('a');
+      a.href = silentUrl;
+      a.download = clip.fileName.replace(/(\.[^.]+)$/, '_sans_son$1');
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(silentUrl), 5000);
+    } finally {
+      setDownloadingId(null);
+    }
   };
 
   if (clips.length === 0) {
@@ -87,24 +114,49 @@ export const ClipPreviewList: React.FC<ClipPreviewListProps> = ({
           </span>
         </div>
 
-        <button
-          type="button"
-          disabled={isUploadingBatch}
-          onClick={() => onSelectAll(!allSelected)}
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-        >
-          {allSelected ? (
-            <>
-              <CheckSquare className="h-4 w-4 text-red-600" />
-              <span>Tout décocher</span>
-            </>
-          ) : (
-            <>
-              <Square className="h-4 w-4 text-slate-400" />
-              <span>Tout cocher</span>
-            </>
-          )}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={isUploadingBatch}
+            onClick={() => onToggleMuteAll(!allMuted)}
+            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${
+              allMuted
+                ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100/70'
+                : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            {allMuted ? (
+              <>
+                <Volume2 className="h-4 w-4" />
+                <span>Activer tout le son</span>
+              </>
+            ) : (
+              <>
+                <VolumeX className="h-4 w-4" />
+                <span>Couper tout le son</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            disabled={isUploadingBatch}
+            onClick={() => onSelectAll(!allSelected)}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            {allSelected ? (
+              <>
+                <CheckSquare className="h-4 w-4 text-red-600" />
+                <span>Tout décocher</span>
+              </>
+            ) : (
+              <>
+                <Square className="h-4 w-4 text-slate-400" />
+                <span>Tout cocher</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -132,6 +184,7 @@ export const ClipPreviewList: React.FC<ClipPreviewListProps> = ({
                     src={clip.url}
                     controls
                     autoPlay
+                    muted={clip.muted}
                     playsInline
                     preload="auto"
                     onError={() =>
@@ -195,20 +248,57 @@ export const ClipPreviewList: React.FC<ClipPreviewListProps> = ({
                       </span>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDownloadClip(clip)}
-                      aria-label={`Télécharger ${clip.fileName}`}
-                      className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
-                      title="Télécharger l'extrait"
-                    >
-                      <Download className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={isUploadingBatch || isDone}
+                        onClick={() => onToggleMute(clip.id)}
+                        aria-pressed={clip.muted}
+                        className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                          clip.muted
+                            ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100/70'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                        title={
+                          clip.muted
+                            ? 'Son coupé pour cette vidéo — appuyez pour réactiver'
+                            : 'Son activé — appuyez pour supprimer le son'
+                        }
+                      >
+                        {clip.muted ? (
+                          <>
+                            <VolumeX className="h-4 w-4 text-amber-700 shrink-0" />
+                            <span>Sans son</span>
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="h-4 w-4 text-slate-600 shrink-0" />
+                            <span>Son</span>
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={downloadingId === clip.id}
+                        onClick={() => handleDownloadClip(clip)}
+                        aria-label={`Télécharger ${clip.fileName}`}
+                        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                        title="Télécharger l'extrait"
+                      >
+                        <Download
+                          className={`h-4 w-4 ${
+                            downloadingId === clip.id ? 'animate-pulse' : ''
+                          }`}
+                        />
+                      </button>
+                    </div>
                   </div>
 
                   <p className="mt-1 font-mono text-xs text-slate-500 tabular-nums">
                     {formatTime(clip.startSec)} → {formatTime(clip.endSec)} ·{' '}
                     {clip.durationSec.toFixed(1)} s · {formatBytes(clip.blob.size)}
+                    {clip.muted ? ' · Son coupé' : ''}
                   </p>
 
                   <div className="mt-2.5 space-y-1">

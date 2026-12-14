@@ -337,6 +337,24 @@ export default function App() {
     );
   };
 
+  const handleToggleMute = (id: string) => {
+    setClips((prev) =>
+      prev.map((c) =>
+        c.id === id && c.uploadStatus !== 'done'
+          ? { ...c, muted: !c.muted }
+          : c
+      )
+    );
+  };
+
+  const handleToggleMuteAll = (muted: boolean) => {
+    setClips((prev) =>
+      prev.map((c) =>
+        c.uploadStatus === 'done' ? c : { ...c, muted }
+      )
+    );
+  };
+
   const handleChangeClipTitle = (id: string, title: string) => {
     setEditedClipIds((prev) => ({ ...prev, [id]: true }));
     setClips((prev) =>
@@ -884,6 +902,8 @@ export default function App() {
                 isUploadingBatch={isUploadingBatch}
                 onToggleClip={handleToggleClip}
                 onSelectAll={handleSelectAll}
+                onToggleMute={handleToggleMute}
+                onToggleMuteAll={handleToggleMuteAll}
                 onChangeTitle={handleChangeClipTitle}
                 onResetClipTitle={handleResetClipTitle}
                 onRetrySingleUpload={handleRetrySingleUpload}
@@ -916,6 +936,8 @@ export default function App() {
               isUploadingBatch={isUploadingBatch}
               onToggleClip={handleToggleClip}
               onSelectAll={handleSelectAll}
+              onToggleMute={handleToggleMute}
+              onToggleMuteAll={handleToggleMuteAll}
               onChangeTitle={handleChangeClipTitle}
               onResetClipTitle={handleResetClipTitle}
               onRetrySingleUpload={handleRetrySingleUpload}
@@ -955,6 +977,8 @@ export default function App() {
                   isUploadingBatch={isUploadingBatch}
                   onToggleClip={handleToggleClip}
                   onSelectAll={handleSelectAll}
+                  onToggleMute={handleToggleMute}
+                  onToggleMuteAll={handleToggleMuteAll}
                   onChangeTitle={handleChangeClipTitle}
                   onResetClipTitle={handleResetClipTitle}
                   onRetrySingleUpload={handleRetrySingleUpload}

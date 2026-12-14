@@ -512,6 +512,7 @@ export async function sliceVideoIntoClips(
         thumbnailBlob: finalThumbnailBlob,
         fileName: `${baseName}_part_${String(seg.index).padStart(2, '0')}.${finalExt}`,
         selected: true,
+        muted: false,
         customTitle: resolveClipTitle(titleTemplate, seg.index, segments.length, source.name),
         uploadStatus: 'idle',
         uploadProgress: 0,
@@ -526,4 +527,37 @@ export async function sliceVideoIntoClips(
   }
 
   return results;
+}
+
+export async function stripAudioFromBlob(
+  blob: Blob,
+  fileName: string
+): Promise<Blob> {
+  const ff = await loadFFmpeg();
+  const ext = getInputExt(fileName);
+  const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const inName = `mute_in_${stamp}.${ext}`;
+  const isWebm = ext === 'webm';
+  const outExt = isWebm ? 'webm' : 'mp4';
+  const outName = `mute_out_${stamp}.${outExt}`;
+
+  await ff.writeFile(inName, await fetchFile(blob));
+
+  try {
+    const args = isWebm
+      ? ['-i', inName, '-c:v', 'copy', '-an', '-y', outName]
+      : ['-i', inName, '-c:v', 'copy', '-an', '-movflags', '+faststart', '-y', outName];
+    const code = await ff.exec(args);
+    if (code !== 0) {
+      throw new Error('Impossible de supprimer la piste audio de cet extrait.');
+    }
+    const bytes = await readUint8AndDelete(ff, outName);
+    return new Blob([bytes], { type: blob.type || (isWebm ? 'video/webm' : 'video/mp4') });
+  } finally {
+    try {
+      await ff.deleteFile(inName);
+    } catch {
+      // ignore
+    }
+  }
 }
