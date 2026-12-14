@@ -42,6 +42,7 @@ import { YouTubePresetPanel } from './components/YouTubePresetPanel';
 import { PublishConfirmModal } from './components/PublishConfirmModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
+import { AuthErrorBanner } from './components/AuthErrorBanner';
 
 type MobileTab = 'slice' | 'preview' | 'preset' | 'publish';
 
@@ -418,6 +419,7 @@ export default function App() {
       setAuthError(
         err?.message || 'Connexion Google annulée ou impossible.'
       );
+      setMobileTab((curr) => (curr === 'publish' ? 'publish' : 'preset'));
     } finally {
       setIsLoggingIn(false);
     }
@@ -665,6 +667,7 @@ export default function App() {
           <p className="text-xs font-medium text-slate-700">
             Connectez votre compte Google pour choisir une playlist et publier vos extraits.
           </p>
+          <AuthErrorBanner error={authError} onRetry={handleSignIn} />
           <GoogleSignInButton
             onClick={handleSignIn}
             disabled={isLoggingIn}

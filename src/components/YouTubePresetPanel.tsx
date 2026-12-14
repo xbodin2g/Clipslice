@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import {
-  ExternalLink,
   ListPlus,
   LogOut,
   RefreshCw,
 } from 'lucide-react';
+import { AuthErrorBanner } from './AuthErrorBanner';
 import {
   YouTubeChannel,
   YouTubePlaylist,
@@ -109,19 +109,6 @@ export const YouTubePresetPanel: React.FC<YouTubePresetPanelProps> = ({
     sourceFileName || 'video.mp4'
   );
 
-  const apiDisabledMatch = authError?.match(
-    /https:\/\/console\.developers\.google\.com\/apis\/api\/youtube\.googleapis\.com[^\s]*/
-  );
-  const isApiDisabledError =
-    !!authError &&
-    (authError.includes('youtube.googleapis.com') ||
-      authError.toLowerCase().includes('has not been used in project') ||
-      authError.toLowerCase().includes('is disabled'));
-
-  const activationUrl =
-    apiDisabledMatch?.[0] ||
-    'https://console.developers.google.com/apis/api/youtube.googleapis.com/overview?project=928801217419';
-
   return (
     <section className="space-y-5">
       <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -130,41 +117,7 @@ export const YouTubePresetPanel: React.FC<YouTubePresetPanelProps> = ({
           Connectez votre chaîne une seule fois pour envoyer vos extraits dans une playlist.
         </p>
 
-        {authError && (
-          <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-800 space-y-2.5">
-            {isApiDisabledError ? (
-              <>
-                <p className="font-semibold">
-                  YouTube Data API v3 n'est pas encore activée sur ce projet Google Cloud.
-                </p>
-                <p className="text-red-700 leading-relaxed">
-                  Ouvrez le lien ci-dessous, cliquez sur <strong>Activer</strong>, attendez 1 à 2 minutes puis réessayez.
-                </p>
-                <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  <a
-                    href={activationUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
-                  >
-                    <span>Activer YouTube Data API v3</span>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={onRefreshPlaylists}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100/50"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    <span>Réessayer</span>
-                  </button>
-                </div>
-              </>
-            ) : (
-              <p className="font-medium">{authError}</p>
-            )}
-          </div>
-        )}
+        <AuthErrorBanner error={authError} onRetry={onRefreshPlaylists} />
 
         {!isConnected ? (
           <div className="mt-4">

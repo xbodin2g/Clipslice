@@ -22,7 +22,7 @@ for (const scope of YOUTUBE_SCOPES) {
 }
 provider.setCustomParameters({
   include_granted_scopes: 'true',
-  prompt: 'consent',
+  prompt: 'select_account consent',
 });
 
 let isSigningIn = false;
@@ -60,6 +60,16 @@ export const signInWithYouTube = async (): Promise<{
     }
     cachedAccessToken = credential.accessToken;
     return { user: result.user, accessToken: cachedAccessToken };
+  } catch (err: any) {
+    if (err?.code === 'auth/popup-blocked') {
+      throw new Error(
+        'La fenêtre de connexion Google a été bloquée par le navigateur. Autorisez les popups pour ce site puis réessayez.'
+      );
+    }
+    if (err?.code === 'auth/popup-closed-by-user') {
+      throw new Error('Connexion Google annulée.');
+    }
+    throw err;
   } finally {
     isSigningIn = false;
   }
